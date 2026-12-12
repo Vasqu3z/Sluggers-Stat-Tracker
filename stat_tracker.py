@@ -577,6 +577,16 @@ def _process_last_pitch_snapshot(game: Game, mc: MatchContext, last_pitch: Pitch
     
     #hit_recorded = _check_if_hit_was_recorded(game, game.team1, game.team2, mc)
     
+    # Runs that score on the batted ball are the batter's RBIs whether or not it was a hit (official scoring: a
+    # sacrifice fly, a run-scoring out or fielder's choice), except on a double or triple play. Bases-loaded walks and
+    # hit-by-pitches are credited where they happen. A run that scored only because of an error is judged in review.
+    if last_pitch.potential_rbis > 0:
+        if last_pitch.double_play_flag or last_pitch.triple_play_flag:
+            log.debug(f"{last_pitch.batter.name} will not be credited with RBIs due to hitting into multiple outs.")
+        else:
+            last_pitch.batter.stats.batting.rbi += last_pitch.potential_rbis
+            log.info(f"{last_pitch.batter.name} recorded {last_pitch.potential_rbis} RBI!")
+
     if last_pitch.offense_hits < (mc.team1_hits if last_pitch.offense_team is game.team1 else mc.team2_hits):
         #log.debug(f"{last_pitch.batter.name} recorded a hit!")
         last_pitch.batter.stats.batting.hits += 1
@@ -584,13 +594,6 @@ def _process_last_pitch_snapshot(game: Game, mc: MatchContext, last_pitch: Pitch
        #log.debug(f"{last_pitch.batter.name} has {last_pitch.batter.stats.batting.hits} hits!")
         log.debug(f"{last_pitch.pitcher.name} has allowed {last_pitch.pitcher.stats.pitching.hits_allowed} hits!")
         
-        if last_pitch.potential_rbis > 0:
-            if last_pitch.double_play_flag or last_pitch.triple_play_flag:
-                log.debug(f"{last_pitch.batter.name} will not be credited with RBIs due to hitting into multiple outs.")
-            else:
-                last_pitch.batter.stats.batting.rbi += last_pitch.potential_rbis
-                log.info(f"{last_pitch.batter.name} recorded {last_pitch.potential_rbis} RBI!")
-            
         
         star_status = "star " if last_pitch.star_swing_flag else ""
         if last_pitch.star_swing_flag:
