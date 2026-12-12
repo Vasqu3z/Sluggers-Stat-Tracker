@@ -1158,6 +1158,9 @@ def fielding_state(state: Field, game: Game, team1: Team, team2: Team, mc: Match
     sacrifice_possible = False
     
     caught_out_complete_flags_set = False
+    # The game can switch from batting to fielding between two reads, so batting_state may miss the hit. Checking
+    # here as well keeps the plate appearance, its RBIs and the batter as the runner.
+    _check_if_ball_was_hit(game, game.offense_team.meter.value, mc)
     if not mc.ball_hit_flag and not mc.pickoff_attempt_flag and not mc.pitch_thrown_flag:
         mc.pickoff_attempt_flag = True
         log.info(f"{mc.pitcher.name} is attempting a pickoff!")
@@ -1166,6 +1169,7 @@ def fielding_state(state: Field, game: Game, team1: Team, team2: Team, mc: Match
     while state.display == "FIELDING":
         check_hook_status()
         _refresh_game_values(game, team1, team2)
+        _check_if_ball_was_hit(game, game.offense_team.meter.value, mc)
         ball_status = BallPossessionStatus(game.ball_possession.ball_status.value)
         landing_status = BallLandingStatus(game.this_pitch.fair_or_foul.value)
         
